@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon_card %}
+
+{% block title %}Checkout · {{ event.name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <a href="{{ url_for('seat_selection', event_id=event.id) }}" class="muted" style="font-size: 13px;">← Back to seats</a>
+        <h2 style="margin-top: 8px;">Checkout</h2>
+        <p class="muted">Almost there — a few details and your tickets are yours.</p>
+
+        <div class="detail-grid mt-16">
+            <form method="POST" action="{{ url_for('checkout', event_id=event.id) }}">
+                <div class="section-card">
+                    <h2>Attendee details</h2>
+                    <div class="form-grid">
+                        <div class="field full">
+                            <label for="name">Full name</label>
+                            <input id="name" type="text" name="name"
+                                   value="{{ form.get('name', '') }}"
+                                   placeholder="e.g. Abdallah Gasem" required>
+                        </div>
+                        <div class="field full">
+                            <label for="email">Email address</label>
+                            <input id="email" type="email" name="email"
+                                   value="{{ form.get('email', '') }}"
+                                   placeholder="you@example.com" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-card mt-16">
+                    <h2>Payment</h2>
+
+                    <div class="payment-methods" id="pm-row">
+                        {% set chosen_method = form.get('payment_method') or 'card' %}
+                        <label class="{% if chosen_method == 'card' %}is-active{% endif %}">
+                            <input type="radio" name="payment_method" value="card"
+                                   {% if chosen_method == 'card' %}checked{% endif %}> {{ icon_card() }} Credit / Debit Card
+                        </label>
+                        <label class="{% if chosen_method == 'instapay' %}is-active{% endif %}">
+                            <input type="radio" name="payment_method" value="instapay"
+                                   {% if chosen_method == 'instapay' %}checked{% endif %}> InstaPay
+                        </label>
+                        <label class="{% if chosen_method == 'wallet' %}is-active{% endif %}">
+                            <input type="radio" name="payment_method" value="wallet"
+                                   {% if chosen_method == 'wallet' %}checked{% endif %}> Mobile Wallet
+                        </label>
+                    </div>
+
+                    <div id="card-fields" class="form-grid mt-16">
+                        <div class="field full">
+                            <label for="card_number">Card number</label>
+                            <input id="card_number" type="text" name="card_number" inputmode="numeric"
+                                   placeholder="4242 4242 4242 4242"
+                                   value="{{ form.get('card_number', '') }}">
+                        </div>
+                        <div class="field">
+                            <label for="card_name">Cardholder name</label>
+                            <input id="card_name" type="text" name="card_name"
+                                   placeholder="Name on card"
+                                   value="{{ form.get('card_name', '') }}">
+                        </div>
+                        <div class="field">
+                            <label for="card_exp">Expiry</label>
+                            <input id="card_exp" type="text" name="card_exp"
+                                   placeholder="MM/YY"
+                                   value="{{ form.get('card_exp', '') }}">
+                        </div>
+                        <div class="field">
+                            <label for="cvv">CVV</label>
+                            <input id="cvv" type="text" name="cvv" inputmode="numeric"
+                                   placeholder="123"
+                                   value="{{ form.get('cvv', '') }}">
+                        </div>
+                    </div>
+
+                    <p class="muted mt-16" style="font-size: 12px;">
+                        
+                    </p>
+                </div>
+
+                <div class="mt-16">
+                    <button type="submit" class="btn btn-block">Pay {{ total | egp }}</button>
+                </div>
+            </form>
+
+            <aside>
+                <div class="summary-card">
+                    <h3>Order Summary</h3>
+                    <p class="muted" style="margin: 0 0 12px;">{{ event.name }}</p>
+                    <p class="muted" style="margin: 0 0 12px; font-size: 13px;">{{ event.date | long_date }} · {{ event.start_time }}</p>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-row" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+                        <span class="muted">Selected Seats</span>
+                        <div>
+                            {% for sid in selection %}
+                                <span class="summary-tag">{{ sid }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    {% for tier_name, info in by_tier.items() %}
+                        <div class="summary-row">
+                            <span>{{ tier_name }} Tickets ({{ info.count }}x)</span>
+                            <span class="strong">{{ (info.price * info.count) | egp }}</span>
+                        </div>
+                    {% endfor %}
+
+                    <div class="summary-row">
+                        <span>Booking Fee</span>
+                        <span class="strong">{{ fee | egp }}</span>
+                    </div>
+
+                    <div class="summary-divider"></div>
+                    <div class="summary-total">
+                        <span class="label">Total</span>
+                        <span class="value">{{ total | egp }}</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    // Toggle card fields and active label highlight
+    const radios = document.querySelectorAll('input[name=payment_method]');
+    const card = document.getElementById('card-fields');
+    function update() {
+        const v = document.querySelector('input[name=payment_method]:checked').value;
+        card.style.display = (v === 'card') ? '' : 'none';
+        document.querySelectorAll('#pm-row label').forEach(l => l.classList.remove('is-active'));
+        document.querySelector('input[name=payment_method]:checked').closest('label').classList.add('is-active');
+    }
+    radios.forEach(r => r.addEventListener('change', update));
+    update();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon_calendar, icon_pin, icon_ticket %}
+
+{% block title %}My Tickets · CairoTix{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h2>My Tickets</h2>
+        <p class="muted">Every ticket you've booked, in one place.</p>
+
+        {% if rows %}
+            <div class="ticket-list mt-16">
+                {% for r in rows %}
+                <div class="section-card">
+                    <div style="display:flex; gap:16px; justify-content: space-between; flex-wrap: wrap;">
+                        <div>
+                            <span class="badge badge-{{ r.event.category | lower }}">{{ r.event.category }}</span>
+                            <h2 style="margin: 8px 0 4px;">{{ r.event.name }}</h2>
+                            <div class="muted" style="display:flex; gap:14px; flex-wrap: wrap; font-size: 14px;">
+                                <span class="row-flex">{{ icon_calendar() }} {{ r.event.date | long_date }}</span>
+                                <span class="row-flex">{{ icon_pin() }} {{ r.event.venue }}, {{ r.event.city }}</span>
+                            </div>
+                            <div class="mt-8">
+                                {% for t in r.tickets %}
+                                    <a class="summary-tag" href="{{ url_for('ticket_detail', ticket_id=t.id) }}">
+                                        Seat {{ t.seat_id }} · #{{ '%05d' % t.id }}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="status-pill {{ r.booking.status }}">{{ r.booking.status }}</span>
+                            <div class="mt-8" style="font-size: 14px;">
+                                <div class="muted">Booked on</div>
+                                <div>{{ r.booking.created_at.strftime('%b %d, %Y · %H:%M') }}</div>
+                            </div>
+                            <div class="mt-8"><strong>{{ r.booking.total | egp }}</strong></div>
+                            <div class="mt-8" style="display:flex; gap:8px; justify-content: flex-end;">
+                                <a class="btn btn-light btn-sm" href="{{ url_for('ticket_detail', ticket_id=r.tickets[0].id) }}">View</a>
+                                {% if r.booking.status == 'confirmed' %}
+                                <form method="POST" action="{{ url_for('cancel_booking_route', booking_id=r.booking.id) }}"
+                                      onsubmit="return confirm('Cancel this booking? Your seats will be released.');">
+                                    <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty">
+                <div style="font-size: 32px; line-height: 1;">{{ icon_ticket() }}</div>
+                <p>You haven't booked any tickets yet.</p>
+                <a class="btn" href="{{ url_for('home') }}">Discover events</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

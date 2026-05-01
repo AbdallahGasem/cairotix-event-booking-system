@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Choose Your Seats · {{ event.name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <a href="{{ url_for('event_detail', event_id=event.id) }}" class="muted" style="font-size: 13px;">← Back to event</a>
+        <h2 style="margin-top: 8px;">Select Your Seats</h2>
+        <p class="muted">{{ event.name }} · {{ event.date | long_date }} · {{ event.venue }}</p>
+
+        <form id="seat-form" method="POST" action="{{ url_for('seat_selection', event_id=event.id) }}">
+
+        <div class="seat-shell mt-16">
+
+            <div class="section-card">
+                <div class="legend">
+                    <span class="item"><span class="swatch available"></span> Available</span>
+                    <span class="item"><span class="swatch vip"></span> VIP</span>
+                    <span class="item"><span class="swatch selected"></span> Selected</span>
+                    <span class="item"><span class="swatch booked"></span> Booked</span>
+                </div>
+
+                <div class="stage-banner">STAGE</div>
+
+                <div class="seat-map" id="seat-map">
+                    {% for row, seats in rows.items() %}
+                    <div class="seat-row">
+                        <span class="row-label">{{ row }}</span>
+                        <div class="row-seats">
+                            {% for seat in seats %}
+                            {% set is_selected = seat.id in selection %}
+                            <label class="seat
+                                {% if seat.tier == 'VIP' %}vip{% endif %}
+                                {% if seat.status == 'booked' %}is-booked{% elif is_selected %}is-selected{% endif %}"
+                                   data-seat-id="{{ seat.id }}"
+                                   data-tier="{{ seat.tier }}"
+                                   data-price="{{ event.tiers | selectattr('name', 'equalto', seat.tier) | map(attribute='price') | first }}"
+                                   title="{{ seat.id }} · {{ seat.tier }}{% if seat.status == 'booked' %} · Booked{% endif %}">
+                                <input type="checkbox"
+                                       name="seats" value="{{ seat.id }}"
+                                       hidden
+                                       {% if is_selected %}checked{% endif %}
+                                       {% if seat.status == 'booked' %}disabled{% endif %}>
+                                {{ seat.number }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <p class="muted center mt-16" style="font-size: 13px;">Click a seat to select or deselect it. Booked seats are greyed out.</p>
+            </div>
+
+            <aside>
+                <div class="summary-card" id="order-summary">
+                    <h3>Order Summary</h3>
+
+                    <div class="summary-row" style="align-items:flex-start; flex-direction: column; gap: 4px;">
+                        <span class="muted">Selected Seats</span>
+                        <div id="selected-seat-tags">
+                            <span class="muted" id="empty-seat-msg">No seats selected</span>
+                        </div>
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div id="tier-rows">
+                        {# rendered by JS #}
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Booking Fee</span>
+                        <span class="strong" id="fee-row">50 EGP</span>
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-total">
+                        <span class="label">Total</span>
+                        <span class="value" id="total-row">50 EGP</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-block" id="checkout-btn" disabled>Proceed to Checkout</button>
+                    <button type="submit" form="clear-form" class="btn btn-light btn-block mt-8">Cancel Selection</button>
+                </div>
+            </aside>
+        </div>
+
+        </form>
+
+        <form id="clear-form" method="POST" action="{{ url_for('clear_seats', event_id=event.id) }}"></form>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const FEE = 50;
+    const TIER_PRICES = {
+        {% for tier in event.tiers %}"{{ tier.name }}": {{ tier.price }}{% if not loop.last %},{% endif %}{% endfor %}
+    };
+    const fmt = n => n.toLocaleString() + " EGP";
+
+    const map = document.getElementById('seat-map');
+    const tagsEl = document.getElementById('selected-seat-tags');
+    const tierRowsEl = document.getElementById('tier-rows');
+    const totalEl = document.getElementById('total-row');
+    const checkoutBtn = document.getElementById('checkout-btn');
+
+    function update() {
+        const selected = Array.from(map.querySelectorAll('.seat.is-selected'));
+        const grouped = {};
+        selected.forEach(el => {
+            const t = el.dataset.tier;
+            grouped[t] = grouped[t] || { count: 0, seats: [] };
+            grouped[t].count++;
+            grouped[t].seats.push(el.dataset.seatId);
+        });
+
+        // Tags
+        tagsEl.innerHTML = "";
+        if (selected.length === 0) {
+            tagsEl.innerHTML = '<span class="muted">No seats selected</span>';
+        } else {
+            selected
+                .sort((a, b) => a.dataset.seatId.localeCompare(b.dataset.seatId))
+                .forEach(el => {
+                    const t = document.createElement('span');
+                    t.className = 'summary-tag';
+                    t.textContent = el.dataset.seatId;
+                    tagsEl.appendChild(t);
+                });
+        }
+
+        // Tier rows
+        tierRowsEl.innerHTML = "";
+        let subtotal = 0;
+        for (const [tier, info] of Object.entries(grouped)) {
+            const price = TIER_PRICES[tier] || 0;
+            const line = price * info.count;
+            subtotal += line;
+            const row = document.createElement('div');
+            row.className = 'summary-row';
+            row.innerHTML = `<span>${tier} Tickets (${info.count}x)</span><span class="strong">${fmt(line)}</span>`;
+            tierRowsEl.appendChild(row);
+        }
+
+        const total = selected.length === 0 ? FEE : subtotal + FEE;
+        totalEl.textContent = fmt(total);
+        checkoutBtn.disabled = selected.length === 0;
+    }
+
+    map.addEventListener('click', (e) => {
+        const seat = e.target.closest('.seat');
+        if (!seat || seat.classList.contains('is-booked')) return;
+        e.preventDefault();
+        seat.classList.toggle('is-selected');
+        const cb = seat.querySelector('input[type=checkbox]');
+        cb.checked = seat.classList.contains('is-selected');
+        update();
+    });
+
+    update();
+})();
+</script>
+{% endblock %}

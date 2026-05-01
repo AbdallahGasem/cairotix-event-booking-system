@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Ticket #{{ '%05d' % ticket.id }} · CairoTix{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <a href="{{ url_for('my_tickets') }}" class="muted" style="font-size: 13px;">← Back to my tickets</a>
+        <h2 style="margin-top: 8px;">Your ticket</h2>
+
+        <div class="ticket-card mt-16">
+            <div class="left">
+                <span class="badge badge-{{ event.category | lower }}">{{ event.category }}</span>
+                <h2>{{ event.name }}</h2>
+                <div class="subtitle">{{ event.venue }} · {{ event.city }}</div>
+
+                <div class="grid">
+                    <div>
+                        <div class="label">Date</div>
+                        <div class="value">{{ event.date | long_date }}</div>
+                    </div>
+                    <div>
+                        <div class="label">Time</div>
+                        <div class="value">{{ event.start_time }} – {{ event.end_time }}</div>
+                    </div>
+                    <div>
+                        <div class="label">Seat</div>
+                        <div class="value">{{ ticket.seat_id }}</div>
+                    </div>
+                    <div>
+                        <div class="label">Ticket #</div>
+                        <div class="value">CTX-{{ '%05d' % ticket.id }}</div>
+                    </div>
+                    <div>
+                        <div class="label">Status</div>
+                        <div class="value"><span class="status-pill {{ ticket.status }}">{{ ticket.status }}</span></div>
+                    </div>
+                    <div>
+                        <div class="label">Attendee</div>
+                        <div class="value">{{ booking.attendee_name }}</div>
+                    </div>
+                </div>
+
+                <p class="muted mt-16" style="font-size: 13px;">
+                    Show this QR code at the gate. The system validates each ticket once — re-entry is not permitted after validation.
+                </p>
+            </div>
+            <div class="right">
+                <div class="qr">{{ qr(ticket.qr_code) | safe }}</div>
+                <div class="qr-label">Scan to validate</div>
+                <div class="qr-id">{{ ticket.qr_code[:8] }}…</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

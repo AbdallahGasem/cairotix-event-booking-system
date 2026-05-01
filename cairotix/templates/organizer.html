@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Organizer Dashboard · CairoTix{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h2>Organizer Dashboard</h2>
+        <p class="muted">Live sales report across all events. Updates as bookings come in.</p>
+
+        <div class="mt-16">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Date</th>
+                        <th>Bookings</th>
+                        <th>Seats sold</th>
+                        <th>Capacity fill</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in report %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('event_detail', event_id=r.event.id) }}" style="font-weight: 600;">{{ r.event.name }}</a>
+                            <div class="muted" style="font-size: 12px;">{{ r.event.venue }} · {{ r.event.city }}</div>
+                        </td>
+                        <td>{{ r.event.date | nice_date }}</td>
+                        <td>{{ r.bookings }}</td>
+                        <td>{{ r.seats_sold }} / {{ r.capacity }}</td>
+                        <td>
+                            <span class="fillbar"><span style="width: {{ r.fill_pct }}%;"></span></span>
+                            {{ r.fill_pct }}%
+                        </td>
+                        <td><strong>{{ r.revenue | egp }}</strong></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

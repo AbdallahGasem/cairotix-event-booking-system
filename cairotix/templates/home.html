@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon_calendar, icon_pin, icon_search, icon_filter %}
+
+{% block title %}Discover Amazing Events · CairoTix{% endblock %}
+
+{% block hero %}
+<section class="hero">
+    <div class="container">
+        <h1>Discover Amazing Events</h1>
+        <p class="lead">Find and book tickets for concerts, conferences, and more</p>
+
+        <form class="search-bar" method="GET" action="{{ url_for('home') }}">
+            <span class="icon">{{ icon_search() }}</span>
+            <input class="search-input"
+                   type="text" name="q"
+                   value="{{ query }}"
+                   placeholder="Search for events, artists, or venues...">
+            {# Preserve current category if any #}
+            {% if active_category and active_category != 'All' %}
+              <input type="hidden" name="category" value="{{ active_category }}">
+            {% endif %}
+            <button type="submit" class="btn">Search</button>
+        </form>
+
+        <div class="hero-filters">
+            <details class="filter-chip" style="position: relative;">
+                <summary style="list-style: none; cursor: pointer; display: inline-flex; gap: 8px; align-items: center;">{{ icon_calendar() }} {% if active_date %}{{ active_date }}{% else %}Any Date{% endif %}</summary>
+                <form method="GET" action="{{ url_for('home') }}" style="position: absolute; top: 110%; left: 0; background: #fff; padding: 12px; border-radius: 10px; box-shadow: var(--shadow-lg); z-index: 10; min-width: 220px;">
+                    <input type="hidden" name="q" value="{{ query }}">
+                    <input type="hidden" name="category" value="{{ active_category }}">
+                    <input type="hidden" name="city" value="{{ active_city }}">
+                    <label style="font-size: 12px; color: var(--ink-mute); display: block; margin-bottom: 4px;">Pick a date</label>
+                    <input type="date" name="date" value="{{ active_date }}" style="border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;">
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <button type="submit" class="btn btn-sm btn-block">Apply</button>
+                        {% if active_date %}<a class="btn btn-light btn-sm" href="{{ url_for('home', q=query, category=active_category, city=active_city) }}">Clear</a>{% endif %}
+                    </div>
+                </form>
+            </details>
+
+            <details class="filter-chip" style="position: relative;">
+                <summary style="list-style: none; cursor: pointer; display: inline-flex; gap: 8px; align-items: center;">{{ icon_pin() }} {% if active_city %}{{ active_city }}{% else %}Any Location{% endif %}</summary>
+                <form method="GET" action="{{ url_for('home') }}" style="position: absolute; top: 110%; left: 0; background: #fff; padding: 12px; border-radius: 10px; box-shadow: var(--shadow-lg); z-index: 10; min-width: 220px;">
+                    <input type="hidden" name="q" value="{{ query }}">
+                    <input type="hidden" name="category" value="{{ active_category }}">
+                    <input type="hidden" name="date" value="{{ active_date }}">
+                    <label style="font-size: 12px; color: var(--ink-mute); display: block; margin-bottom: 4px;">Pick a city</label>
+                    <select name="city" style="border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;">
+                        <option value="">Any city</option>
+                        {% for c in cities %}
+                            <option value="{{ c }}" {% if c == active_city %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-block mt-8">Apply</button>
+                </form>
+            </details>
+
+            <details class="filter-chip" style="position: relative;">
+                <summary style="list-style: none; cursor: pointer; display: inline-flex; gap: 8px; align-items: center;">{{ icon_filter() }} {% if active_category and active_category != 'All' %}{{ active_category }}{% else %}All Categories{% endif %}</summary>
+                <form method="GET" action="{{ url_for('home') }}" style="position: absolute; top: 110%; left: 0; background: #fff; padding: 12px; border-radius: 10px; box-shadow: var(--shadow-lg); z-index: 10; min-width: 220px;">
+                    <input type="hidden" name="q" value="{{ query }}">
+                    <input type="hidden" name="city" value="{{ active_city }}">
+                    <input type="hidden" name="date" value="{{ active_date }}">
+                    <label style="font-size: 12px; color: var(--ink-mute); display: block; margin-bottom: 4px;">Pick a category</label>
+                    <select name="category" style="border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;">
+                        {% for c in categories %}
+                            <option value="{{ c }}" {% if c == active_category %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-block mt-8">Apply</button>
+                </form>
+            </details>
+        </div>
+    </div>
+</section>
+
+<div class="category-bar">
+    <div class="container">
+        <div class="pills">
+            {% for c in categories %}
+                <a class="category-pill {% if (active_category == c) or (not active_category and c == 'All') %}is-active{% endif %}"
+                   href="{{ url_for('home', q=query, category=c, city=active_city, date=active_date) }}">{{ c }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h2>Upcoming Events</h2>
+
+        {% if events %}
+        <div class="event-grid">
+            {% for event in events %}
+                <a class="event-card" href="{{ url_for('event_detail', event_id=event.id) }}">
+                    <div class="cover" style="--c1: {{ event.accent[0] }}; --c2: {{ event.accent[1] }};">
+                        {{ event.name }}
+                    </div>
+                    <div class="body">
+                        <span class="badge badge-{{ event.category | lower }}">{{ event.category }}</span>
+                        <h3>{{ event.name }}</h3>
+                        <div class="meta">
+                            <span class="row">{{ icon_calendar() }} {{ event.date | nice_date }}</span>
+                        </div>
+                        <div class="meta">
+                            <span class="row">{{ icon_pin() }} {{ event.venue }}</span>
+                        </div>
+                        <div class="footer">
+                            <span class="price">From {{ event.tiers[-1].price | egp }}</span>
+                            <span class="btn btn-sm">View Details</span>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">
+            <p>No events match your filters.</p>
+            <a class="btn btn-light" href="{{ url_for('home') }}">Clear filters</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

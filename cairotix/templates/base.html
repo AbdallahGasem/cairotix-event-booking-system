@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}CairoTix — Discover Amazing Events{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container">
+        <a class="brand" href="{{ url_for('home') }}">
+            <span class="brand-mark">CT</span>
+            CairoTix
+        </a>
+        <nav class="nav-links">
+            <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}active{% endif %}">Browse Events</a>
+            <a href="{{ url_for('my_tickets') }}" class="{% if request.endpoint in ['my_tickets', 'ticket_detail', 'confirmation'] %}active{% endif %}">My Tickets</a>
+            <a href="{{ url_for('organizer_dashboard') }}" class="{% if request.endpoint == 'organizer_dashboard' %}active{% endif %}">Organizer</a>
+        </nav>
+        <div class="header-actions">
+            <a class="btn btn-light btn-sm" href="#" onclick="return false;">Sign In</a>
+            <a class="btn btn-sm" href="#" onclick="return false;">Sign Up</a>
+        </div>
+    </div>
+</header>
+
+{% block hero %}{% endblock %}
+
+<main>
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mt-16">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div>© {{ now.year }} CairoTix</div>
+        <div class="muted">Cairo, Egypt</div>
+    </div>
+</footer>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

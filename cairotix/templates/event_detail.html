@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon_calendar, icon_pin, icon_clock, icon_users, icon_heart, icon_share, icon_check %}
+
+{% block title %}{{ event.name }} · CairoTix{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+
+        <div class="event-hero">
+            <div class="top-row">
+                <div>
+                    <span class="badge badge-{{ event.category | lower }}">{{ event.category }}</span>
+                    <h1>{{ event.name }}</h1>
+                    <p class="subtitle">Experience the best of {{ event.category | lower }} in {{ event.city }}.</p>
+                </div>
+                <div class="actions">
+                    <button type="button" class="icon-btn" title="Save">{{ icon_heart() }}</button>
+                    <button type="button" class="icon-btn" title="Share">{{ icon_share() }}</button>
+                </div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-row">
+                    <span class="info-icon">{{ icon_calendar() }}</span>
+                    <div>
+                        <div class="label">Date</div>
+                        <div class="value">{{ event.date | long_date }}</div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <span class="info-icon">{{ icon_clock() }}</span>
+                    <div>
+                        <div class="label">Time</div>
+                        <div class="value">{{ event.start_time }} – {{ event.end_time }}</div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <span class="info-icon">{{ icon_pin() }}</span>
+                    <div>
+                        <div class="label">Venue</div>
+                        <div class="value">{{ event.venue }}, {{ event.city }}</div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <span class="info-icon">{{ icon_users() }}</span>
+                    <div>
+                        <div class="label">Capacity</div>
+                        <div class="value">{{ event.capacity }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-main">
+                <div class="section-card">
+                    <h2>About This Event</h2>
+                    {% for paragraph in event.description.split('\n\n') %}
+                        <p>{{ paragraph }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="section-card">
+                    <h2>Location</h2>
+                    <p>{{ event.venue }} · {{ event.city }}, Egypt</p>
+                    <p class="muted">A detailed venue map is provided after booking. Doors open 30 minutes before showtime.</p>
+                </div>
+
+                <div class="section-card">
+                    <h2>Organizer</h2>
+                    <p><strong>{{ event.organizer }}</strong></p>
+                    <p class="muted">Verified organizer · Hosting trusted events on CairoTix since 2024.</p>
+                </div>
+            </div>
+
+            <aside>
+                <div class="summary-card">
+                    <h3>Choose your ticket</h3>
+
+                    <div class="tiers">
+                        {% for tier in event.tiers %}
+                        <div class="tier-card">
+                            <div class="tier-head">
+                                <div class="tier-name">{{ tier.name }}</div>
+                                <span class="tier-left">{{ tier.left }} left</span>
+                            </div>
+                            <div class="tier-price">{{ tier.price | egp }}</div>
+                            <ul>
+                                {% for perk in tier.perks %}
+                                    <li>{{ perk }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="summary-divider"></div>
+                    <div class="summary-row">
+                        <span>Booking Fee</span>
+                        <span class="strong">50 EGP</span>
+                    </div>
+
+                    {% if selection %}
+                    <div class="summary-row">
+                        <span>Selected seats</span>
+                        <span class="strong">{{ selection | length }}</span>
+                    </div>
+                    {% endif %}
+
+                    <a class="btn btn-block mt-16" href="{{ url_for('seat_selection', event_id=event.id) }}">
+                        Select Seats
+                    </a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

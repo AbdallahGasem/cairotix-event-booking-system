@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon_calendar, icon_pin, icon_clock, icon_check %}
+
+{% block title %}Booking Confirmed · CairoTix{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+
+        <div class="success-banner">
+            <span class="check">{{ icon_check() }}</span>
+            <div>
+                <h2>Booking confirmed</h2>
+                <p>Booking #{{ booking.id }} · Paid {{ booking.total | egp }} via {{ payment.method | capitalize }}.
+                    A copy has been sent to <strong>{{ booking.attendee_email }}</strong>.</p>
+            </div>
+        </div>
+
+        <div class="ticket-list">
+            {% for ticket in tickets %}
+            <div class="ticket-card">
+                <div class="left">
+                    <span class="badge badge-{{ event.category | lower }}">{{ event.category }}</span>
+                    <h2>{{ event.name }}</h2>
+                    <div class="subtitle">{{ event.venue }} · {{ event.city }}</div>
+
+                    <div class="grid">
+                        <div>
+                            <div class="label">Date</div>
+                            <div class="value">{{ event.date | long_date }}</div>
+                        </div>
+                        <div>
+                            <div class="label">Time</div>
+                            <div class="value">{{ event.start_time }} – {{ event.end_time }}</div>
+                        </div>
+                        <div>
+                            <div class="label">Seat</div>
+                            <div class="value">{{ ticket.seat_id }}</div>
+                        </div>
+                        <div>
+                            <div class="label">Ticket #</div>
+                            <div class="value">CTX-{{ '%05d' % ticket.id }}</div>
+                        </div>
+                        <div>
+                            <div class="label">Status</div>
+                            <div class="value"><span class="status-pill {{ ticket.status }}">{{ ticket.status }}</span></div>
+                        </div>
+                        <div>
+                            <div class="label">Attendee</div>
+                            <div class="value">{{ booking.attendee_name }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="right">
+                    <div class="qr">{{ qr(ticket.qr_code) | safe }}</div>
+                    <div class="qr-label">Scan to validate</div>
+                    <div class="qr-id">{{ ticket.qr_code[:8] }}…</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="row-flex mt-24" style="justify-content: center;">
+            <a class="btn btn-light" href="{{ url_for('home') }}">Browse more events</a>
+            <a class="btn" href="{{ url_for('my_tickets') }}">Go to my tickets</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
